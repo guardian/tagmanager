@@ -1,0 +1,249 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: WAF (WebACL) for Tag Manager
+Parameters:
+  Stage:
+    Description: Environment name
+    Type: String
+    AllowedValues:
+      - PROD
+      - CODE
+Resources:
+  TagManagerWAF:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: !Sub "TagManager-${Stage}-WAF"
+      Scope: CLOUDFRONT
+      DefaultAction:
+        Allow: {}
+      VisibilityConfig:
+        CloudWatchMetricsEnabled: true
+        MetricName: !Sub "TagManager-${Stage}-WAF"
+        SampledRequestsEnabled: false
+      Rules:
+        - Name: "AWS-AWSManagedRulesAdminProtectionRuleSet"
+          OverrideAction:
+            None: {}
+          Priority: 1
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: "AWSManagedRulesAdminProtectionRuleSet"
+              VendorName: "AWS"
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: "AWS-AWSManagedRulesAdminProtectionRuleSet"
+            SampledRequestsEnabled: false
+        - Name: "AWS-AWSManagedRulesAmazonIpReputationList"
+          OverrideAction:
+            None: {}
+          Priority: 2
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: "AWSManagedRulesAmazonIpReputationList"
+              VendorName: "AWS"
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: "AWS-AWSManagedRulesAmazonIpReputationList"
+            SampledRequestsEnabled: false
+        - Name: "AWS-AWSManagedRulesAnonymousIpList"
+          OverrideAction:
+            Count: {}
+          Priority: 3
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: "AWSManagedRulesAnonymousIpList"
+              VendorName: "AWS"
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: "AWS-AWSManagedRulesAnonymousIpList"
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesCommonRuleSet
+          OverrideAction:
+            Count: {}
+          Priority: 4
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules:
+                - Name: SizeRestrictions_BODY
+                - Name: SizeRestrictions_QUERYSTRING
+                - Name: CrossSiteScripting_BODY
+              Name: AWSManagedRulesCommonRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: AWS-AWSManagedRulesCommonRuleSet
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesKnownBadInputsRuleSet
+          OverrideAction:
+            Count: {}
+          Priority: 5
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: AWSManagedRulesKnownBadInputsRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: AWS-AWSManagedRulesKnownBadInputsRuleSet
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesLinuxRuleSet
+          OverrideAction:
+            Count: {}
+          Priority: 6
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: AWSManagedRulesLinuxRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: AWS-AWSManagedRulesLinuxRuleSet
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesUnixRuleSet
+          OverrideAction:
+            Count: {}
+          Priority: 7
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: AWSManagedRulesUnixRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: AWS-AWSManagedRulesUnixRuleSet
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesAdminProtectionRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: admin-protection-rule-set
+                    Value: "true"
+          Priority: 8
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:admin-protection:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesAdminProtectionRuleSet-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesAmazonIpReputationList-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: amazon-ip-reputation-list
+                    Value: "true"
+          Priority: 9
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:amazon-ip-list:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesAmazonIpReputationList-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesAnonymousIpList-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: anonymous-ip-list
+                    Value: "true"
+          Priority: 10
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:anonymous-ip-list:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesAnonymousIpList-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesCommonRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: common-rule-set
+                    Value: "true"
+          Priority: 11
+          Statement:
+            AndStatement:
+              Statements:
+                - LabelMatchStatement:
+                    Key: "awswaf:managed:aws:core-rule-set:"
+                    Scope: NAMESPACE
+                - NotStatement:
+                    Statement:
+                      LabelMatchStatement:
+                        Key: "awswaf:managed:aws:core-rule-set:SizeRestrictions_Body"
+                        Scope: LABEL
+                - NotStatement:
+                    Statement:
+                      LabelMatchStatement:
+                        Key: "awswaf:managed:aws:core-rule-set:SizeRestrictions_QueryString"
+                        Scope: LABEL
+                - NotStatement:
+                    Statement:
+                      LabelMatchStatement:
+                        Key: "awswaf:managed:aws:core-rule-set:CrossSiteScripting_Body"
+                        Scope: LABEL
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesCommonRuleSet-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesKnownBadInputsRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: known-bad-inputs-rule-set
+                    Value: "true"
+          Priority: 12
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:known-bad-inputs:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesKnownBadInputsRuleSet-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesLinuxRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: linux-rule-set
+                    Value: "true"
+          Priority: 13
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:linux-os:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesLinuxRuleSet-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesUnixRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: unix-rule-set
+                    Value: "true"
+          Priority: 14
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:posix-os:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesUnixRuleSet-Header
+            SampledRequestsEnabled: false
+Outputs:
+  WebACLArn:
+    Description: ARN to store in /${Stage}/flexible/tagManagerWebAclArn
+    Value: !GetAtt TagManagerWAF.Arn

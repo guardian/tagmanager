@@ -332,6 +332,7 @@ Resources:
           AcmCertificateArn: !Sub '{{resolve:ssm:/${Stage}/flexible/tagmanager/cloudFrontCertificateArn}}'
           MinimumProtocolVersion: "TLSv1.2_2021"
           SslSupportMethod: "sni-only"
+        WebACLId: !Sub '{{resolve:ssm:/${Stage}/flexible/tagManagerWebAclArn}}'
       Tags:
         - Key: "gu:repo"
           Value: "guardian/tagmanager"

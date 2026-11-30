@@ -23,6 +23,16 @@ deployments:
       cloudFormationStackByTags: false
       templatePath: tag-manager.yaml
 
+  cloudformation-tag-manager-waf:
+    type: cloud-formation
+    app: tag-manager-waf
+    regions: [us-east-1]
+    parameters:
+      templatePath: tag-manager-waf.yaml
+      prependStackToCloudFormationStackName: false
+      cloudFormationStackName: TagManagerWAF
+      cloudFormationStackByTags: false
+
   cloudformation-pillar-db:
     type: cloud-formation
     app: tag-manager-pillar-db
