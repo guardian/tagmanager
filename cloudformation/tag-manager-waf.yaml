@@ -19,6 +19,17 @@ Resources:
         CloudWatchMetricsEnabled: true
         MetricName: !Sub "TagManager-${Stage}-WAF"
         SampledRequestsEnabled: false
+      DataProtectionConfig:
+        DataProtections:
+          - Action: SUBSTITUTION
+            Field:
+              FieldType: SINGLE_HEADER
+              FieldKeys:
+                - authorization
+                - cookie
+          - Action: SUBSTITUTION
+            Field:
+              FieldType: QUERY_STRING
       Rules:
         - Name: "AWS-AWSManagedRulesAdminProtectionRuleSet"
           OverrideAction:
@@ -243,6 +254,31 @@ Resources:
             CloudWatchMetricsEnabled: false
             MetricName: AWS-AWSManagedRulesUnixRuleSet-Header
             SampledRequestsEnabled: false
+  TagManagerWAFLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: !Sub "aws-waf-logs-tag-manager-${Stage}"
+      RetentionInDays: 30
+  TagManagerWAFLoggingConfiguration:
+    Type: AWS::WAFv2::LoggingConfiguration
+    Properties:
+      ResourceArn: !GetAtt TagManagerWAF.Arn
+      LogDestinationConfigs:
+        - !GetAtt TagManagerWAFLogGroup.Arn
+      LoggingFilter:
+        DefaultBehavior: DROP
+        Filters:
+          - Behavior: KEEP
+            Requirement: MEETS_ANY
+            Conditions:
+              - ActionCondition:
+                  Action: COUNT
+              - ActionCondition:
+                  Action: BLOCK
+              - ActionCondition:
+                  Action: EXCLUDED_AS_COUNT
 Outputs:
   WebACLArn:
     Description: ARN to store in /${Stage}/flexible/tagManagerWebAclArn

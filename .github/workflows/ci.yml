@@ -58,6 +58,8 @@ jobs:
           contentDirectories: |
             cloudformation:
               - cloudformation/tag-manager.yaml
+            cloudformation-tag-manager-waf:
+              - cloudformation/tag-manager-waf.yaml
             cloudformation-pillar-db:
               - cloudformation/pillar-dynamo.yaml
             cloudformation-pillar-audit-db:
