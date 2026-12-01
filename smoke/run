@@ -10,7 +10,11 @@ SMOKE_DEB=$(realpath -- "$1")
 cd -- "$(dirname -- "$0")"
 
 # Bind mounts must refer to this machine, not a remote Docker daemon.
-docker_local() { local limit=$1; shift; timeout "$limit" docker --host unix:///var/run/docker.sock "$@"; }
+docker_local() {
+  local limit=$1
+  shift
+  timeout --kill-after=5s "$limit" docker --host unix:///var/run/docker.sock "$@"
+}
 docker_local 10s info --format '{{.ServerVersion}}' >/dev/null
 docker_local 10s compose version >/dev/null
 
