@@ -5,7 +5,7 @@ import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider
 import java.nio.ByteBuffer
 import software.amazon.awssdk.imds.Ec2MetadataClient
 import software.amazon.awssdk.auth.credentials.{ProfileCredentialsProvider => SdkV2ProfileCredentialsProvider}
-import software.amazon.awssdk.core.SdkBytes
+import software.amazon.awssdk.core.{SdkBytes, SdkSystemSetting}
 import software.amazon.awssdk.regions.{Region => SdkV2Region}
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.ec2.Ec2Client
@@ -78,9 +78,12 @@ object AWS {
 trait AwsInstanceTags {
   private lazy val metadataClient = Ec2MetadataClient.create()
 
-  lazy val instanceId: Option[String] = scala.util.Try(
-    metadataClient.get("/latest/meta-data/instance-id").asString()
-  ).toOption.filter(_.nonEmpty)
+  lazy val instanceId: Option[String] =
+    // The SDK's explicit metadata client does not honour this credential-chain setting itself.
+    if (SdkSystemSetting.AWS_EC2_METADATA_DISABLED.getBooleanValue.orElse(false)) None
+    else scala.util.Try(
+      metadataClient.get("/latest/meta-data/instance-id").asString()
+    ).toOption.filter(_.nonEmpty)
 
   def readTag(tagName: String) = {
     instanceId.flatMap { id =>
