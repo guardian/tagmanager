@@ -12,6 +12,8 @@ deployments:
   cloudformation:
     type: cloud-formation
     app: tag-manager
+    dependencies:
+      - cloudformation-tag-manager-waf
     parameters:
       amiTags:
         BuiltBy: amigo

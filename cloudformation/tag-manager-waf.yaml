@@ -280,7 +280,99 @@ Resources:
                   Action: BLOCK
               - ActionCondition:
                   Action: EXCLUDED_AS_COUNT
+  TagManagerWebACLParameterPublisherRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: PublishWebACLArnToSSM
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:PutParameter
+                Resource: !Sub "arn:${AWS::Partition}:ssm:eu-west-1:${AWS::AccountId}:parameter/${Stage}/flexible/tagManagerWebAclArn"
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: "*"
+  TagManagerWebACLParameterPublisher:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt TagManagerWebACLParameterPublisherRole.Arn
+      Timeout: 30
+      Code:
+        ZipFile: |
+          import boto3
+          import json
+          import urllib.request
+
+          ssm = boto3.client("ssm", region_name="eu-west-1")
+
+          def respond(event, context, status, physical_resource_id, reason=""):
+              body = {
+                  "Status": status,
+                  "Reason": reason or f"See CloudWatch log stream: {context.log_stream_name}",
+                  "PhysicalResourceId": physical_resource_id,
+                  "StackId": event["StackId"],
+                  "RequestId": event["RequestId"],
+                  "LogicalResourceId": event["LogicalResourceId"],
+              }
+              encoded = json.dumps(body).encode("utf-8")
+              request = urllib.request.Request(
+                  event["ResponseURL"],
+                  data=encoded,
+                  headers={"content-type": "", "content-length": str(len(encoded))},
+                  method="PUT",
+              )
+              with urllib.request.urlopen(request) as response:
+                  response.read()
+
+          def handler(event, context):
+              physical_resource_id = event.get(
+                  "PhysicalResourceId", event["LogicalResourceId"]
+              )
+              try:
+                  if event["RequestType"] != "Delete":
+                      parameter_name = event["ResourceProperties"]["ParameterName"]
+                      ssm.put_parameter(
+                          Name=parameter_name,
+                          Type="String",
+                          Value=event["ResourceProperties"]["WebACLArn"],
+                          Overwrite=True,
+                          Description="Tag Manager CloudFront WebACL ARN",
+                      )
+                      physical_resource_id = parameter_name
+                  respond(event, context, "SUCCESS", physical_resource_id)
+              except Exception as error:
+                  respond(event, context, "FAILED", physical_resource_id, str(error))
+                  raise
+  TagManagerWebACLParameterPublisherPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref TagManagerWebACLParameterPublisher
+      Principal: cloudformation.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/TagManagerWAF/*"
+  TagManagerWebACLParameter:
+    Type: Custom::PublishWebACLArn
+    DependsOn: TagManagerWebACLParameterPublisherPermission
+    Properties:
+      ServiceToken: !GetAtt TagManagerWebACLParameterPublisher.Arn
+      ParameterName: !Sub "/${Stage}/flexible/tagManagerWebAclArn"
+      WebACLArn: !GetAtt TagManagerWAF.Arn
 Outputs:
   WebACLArn:
-    Description: ARN to store in /${Stage}/flexible/tagManagerWebAclArn
+    Description: ARN published to /${Stage}/flexible/tagManagerWebAclArn
     Value: !GetAtt TagManagerWAF.Arn
