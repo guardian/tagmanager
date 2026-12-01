@@ -98,6 +98,8 @@ object Smoke {
             "AWS_SECRET_ACCESS_KEY" -> "test",
             "AWS_REGION" -> "eu-west-1",
             "AWS_EC2_METADATA_DISABLED" -> "true",
+            // The explicit IMDS client used for stage discovery ignores the credential-chain opt-out.
+            "AWS_EC2_METADATA_SERVICE_ENDPOINT" -> "http://127.0.0.1:1",
             "AWS_ENDPOINT_URL_S3" -> emulator.toString,
             "AWS_ENDPOINT_URL_DYNAMODB" -> emulator.toString
           ).asJava

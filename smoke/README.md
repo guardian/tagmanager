@@ -33,8 +33,10 @@ The Java runner mounts only the staged harness jars, the untouched `.deb`,
 and the deployment template, all read-only. The app starts with a clean
 environment and temporary home. Its AWS SDK points S3 (including the separate
 editorial permissions client) and DynamoDB at MiniStack on loopback. Neither
-container has an external network interface or publishes ports. EC2 metadata
-and unrelated workers are disabled for this invocation only.
+container has an external network interface or publishes ports. For this
+invocation only, the AWS credential chain skips EC2 metadata, the stage
+discovery client points at a closed loopback port, and unrelated workers
+are disabled.
 
 On failure, the runner prints bounded app and emulator logs and stack
 events for provisioning failures. The app and extracted package live only
