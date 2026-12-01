@@ -80,22 +80,6 @@ jobs:
           artifact-ids: ${{ needs.CI.outputs.artifact-id || 'missing-artifact-id' }}
           path: target
           merge-multiple: true
-      - name: Install sandbox tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y bubblewrap socat
-          # Allow bwrap to create the sandbox on runners that restrict user namespaces.
-          # Do not disable the runner's AppArmor restriction globally.
-          if ! bwrap --unshare-user --ro-bind /usr /usr --ro-bind /lib /lib \
-            --ro-bind-try /lib64 /lib64 /usr/bin/true; then
-            sudo apparmor_parser -r <<'PROFILE'
-          abi <abi/4.0>,
-          include <tunables/global>
-          profile tag-manager-smoke-bwrap /usr/bin/bwrap flags=(unconfined) {
-            userns,
-          }
-          PROFILE
-          fi
       - name: Run packaged read smoke
         run: ./smoke/run "$GITHUB_WORKSPACE/target/tag-manager.deb"
 

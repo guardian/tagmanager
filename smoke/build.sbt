@@ -1,6 +1,12 @@
 scalaVersion := "2.13.18"
 scalacOptions += "-release:11"
-Compile / run / fork := true
+
+val stageSmoke = taskKey[Unit]("Copy the harness and runtime jars for the offline smoke container")
+stageSmoke := {
+  val destination = file(sys.env("SMOKE_STAGE"))
+  val jars = (Runtime / dependencyClasspath).value.map(_.data) :+ (Compile / packageBin).value
+  IO.copy(jars.map(jar => jar -> (destination / jar.getName)))
+}
 
 val awsSdkVersion = "2.57.9"
 libraryDependencies ++= Seq(
