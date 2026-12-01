@@ -27,6 +27,7 @@ Resources:
               FieldKeys:
                 - authorization
                 - cookie
+                - x-gu-tools-hmac-token
           - Action: SUBSTITUTION
             Field:
               FieldType: QUERY_STRING
@@ -266,7 +267,7 @@ Resources:
     Properties:
       ResourceArn: !GetAtt TagManagerWAF.Arn
       LogDestinationConfigs:
-        - !GetAtt TagManagerWAFLogGroup.Arn
+        - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${TagManagerWAFLogGroup}"
       LoggingFilter:
         DefaultBehavior: DROP
         Filters:
