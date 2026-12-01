@@ -1,0 +1,8 @@
+services:
+  ministack:
+    image: ministackorg/ministack:1.5.46
+    environment:
+      PERSIST_STATE: "0"
+      S3_PERSIST: "0"
+    ports:
+      - "127.0.0.1::4566"

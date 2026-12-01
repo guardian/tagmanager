@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 1 || $1 != /* || ! -f $1 ]]; then
+  echo "Usage: smoke/run /absolute/path/to/tag-manager.deb" >&2
+  exit 2
+fi
+export SMOKE_DEB="$1"
+cd -- "$(dirname -- "$0")"
+
+# Never provision through a remote Docker context. Use an assigned port, not a
+# fixed port that may already be serving a developer's emulator.
+docker_local() { timeout 120s docker --host unix:///var/run/docker.sock "$@"; }
+docker_local info --format '{{.ServerVersion}}' >/dev/null
+docker_local compose version >/dev/null
+for tool in sbt dpkg-deb bwrap socat curl; do
+  command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
+done
+bwrap --unshare-user --unshare-net --unshare-pid --ro-bind /usr /usr \
+  --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64 /bin/true
+
+nonce=$(cat /proc/sys/kernel/random/uuid)
+project="tag-manager-smoke-$nonce"
+compose() { docker_local compose --env-file /dev/null -f compose.yaml -p "$project" "$@"; }
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( status != 0 )); then
+    timeout 10s docker --host unix:///var/run/docker.sock compose --env-file /dev/null -f compose.yaml -p "$project" \
+      logs --no-color --tail 100 ministack >&2 || true
+  fi
+  timeout 30s docker --host unix:///var/run/docker.sock compose --env-file /dev/null -f compose.yaml -p "$project" \
+    down --volumes --timeout 5 || { (( status != 0 )) || status=1; }
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+compose up -d
+container=$(compose ps -q ministack)
+[[ -n $container ]] || { echo "Provisioning: MiniStack container is not running" >&2; exit 1; }
+owner=$(docker_local inspect --format '{{index .Config.Labels "com.docker.compose.project"}}/{{index .Config.Labels "com.docker.compose.service"}}' "$container")
+[[ $owner == "$project/ministack" ]] || { echo "Provisioning: unexpected container owner: $owner" >&2; exit 1; }
+binding=$(compose port ministack 4566)
+[[ $binding =~ ^127\.0\.0\.1:([0-9]+)$ ]] || { echo "Provisioning: unexpected MiniStack binding: $binding" >&2; exit 1; }
+export SMOKE_MINISTACK_PORT="${BASH_REMATCH[1]}"
+sbt "runMain smoke.Smoke"

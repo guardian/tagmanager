@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+java_home=$1
+app=$2
+sockets=$3
+awk_bin=$(readlink -f "$(command -v awk)")
+
+# No host interfaces or routes, home, repo, /etc, Docker socket, or host /proc.
+# The only outward connection is the Unix relay to this run's emulator.
+exec bwrap --unshare-user --unshare-net --unshare-pid --unshare-ipc --die-with-parent --new-session \
+  --clearenv --setenv PATH /jdk/bin:/tools:/usr/bin:/bin --setenv HOME /work \
+  --setenv JAVA_HOME /jdk \
+  --setenv LD_LIBRARY_PATH /jdk/lib:/jdk/lib/jli \
+  --setenv AWS_ACCESS_KEY_ID test --setenv AWS_SECRET_ACCESS_KEY test \
+  --setenv AWS_REGION eu-west-1 --setenv AWS_EC2_METADATA_DISABLED true \
+  --setenv AWS_ENDPOINT_URL_S3 http://127.0.0.1:4566 \
+  --setenv AWS_ENDPOINT_URL_DYNAMODB http://127.0.0.1:4566 \
+  --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64 \
+  --ro-bind "$awk_bin" /tools/awk \
+  --ro-bind "$java_home" /jdk --ro-bind "$app" /app --bind "$sockets" /sockets \
+  --dev /dev --tmpfs /tmp --tmpfs /work --chdir /work \
+  /bin/bash -euc '
+    socat -T 60 TCP4-LISTEN:4566,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/sockets/aws.sock &
+    socat -T 15 UNIX-LISTEN:/sockets/http.sock,fork TCP4:127.0.0.1:8247 &
+    exec /app/bin/tag-manager -Duser.home=/work -Dhttp.address=127.0.0.1 -Dhttp.port=8247 \
+      -Dpidfile.path=/dev/null -Dtag-manager.background-workers.enabled=false
+  '
