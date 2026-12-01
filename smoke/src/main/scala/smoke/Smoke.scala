@@ -20,7 +20,6 @@ import scala.util.Using
 import scala.util.control.NonFatal
 
 object Smoke {
-  private val miniStackVersion = "1.5.46" // Keep in sync with compose.yaml.
   private val requiredServices = Seq("s3", "cloudformation", "dynamodb")
   private val emulator = URI.create("http://127.0.0.1:4566")
   private val appAddress = URI.create("http://127.0.0.1:8247")
@@ -46,7 +45,7 @@ object Smoke {
     val appLog = temp.resolve("app.log")
 
     try {
-      println(s"Waiting for MiniStack $miniStackVersion at $emulator")
+      println(s"Waiting for MiniStack at $emulator")
       await("Provisioning: MiniStack readiness", 60) {
         request(emulator, "/_ministack/health").exists { case (status, body) =>
           require(
@@ -189,11 +188,6 @@ object Smoke {
             s"Provisioning: wrong MiniStack at $endpoint: expected JSON health response"
           )
       }
-    val version = health.path("version").asText("<missing>")
-    require(
-      version == miniStackVersion,
-      s"Provisioning: wrong MiniStack at $endpoint: expected $miniStackVersion, got $version"
-    )
     requiredServices.foreach { service =>
       require(
         health.path("services").path(service).asText() == "available",

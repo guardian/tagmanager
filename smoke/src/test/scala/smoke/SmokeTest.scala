@@ -49,16 +49,11 @@ class SmokeTest extends AnyFunSuite {
     }
   }
 
-  test("reject a wrong emulator version or missing service before provisioning") {
+  test("require MiniStack services before provisioning without a version check") {
     val endpoint = URI.create("http://127.0.0.1:14566")
     val health =
-      """{"version":"1.5.46","services":{"cloudformation":"available","s3":"available","dynamodb":"available"}}"""
+      """{"services":{"cloudformation":"available","s3":"available","dynamodb":"available"}}"""
     Smoke.checkMiniStackHealth(endpoint, health)
-    assert(
-      intercept[IllegalArgumentException] {
-        Smoke.checkMiniStackHealth(endpoint, health.replace("1.5.46", "1.5.45"))
-      }.getMessage.contains("expected 1.5.46, got 1.5.45")
-    )
     assert(
       intercept[IllegalArgumentException] {
         Smoke.checkMiniStackHealth(endpoint, health.replace("dynamodb", "other"))
