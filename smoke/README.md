@@ -49,3 +49,23 @@ sbt scalafmtCheckAll scalafmtSbtCheck test
 This is a release-artifact check, not a replacement for application tests or
 deployed CODE checks. It does not validate EC2 installation, systemd,
 deployed routing, IAM, cross-account access or live SSO and permissions.
+
+## Release gate
+
+The `CI` job builds and uploads one release candidate. The read smoke and Tag
+Manager publication download it by the same upload's artifact ID, including
+when a downstream job is retried. Tag Manager publication requires the build,
+harness checks and packaged read smoke to succeed. Certificates still require
+the build, but neither smoke job gates their publication.
+
+Both publications remain eligible on `main` pushes, manual dispatches and
+same-repository PRs that can use the release role. Fork and Dependabot PRs run
+the credential-free jobs without attempting publication.
+
+Before merging, verify this on a hosted runner with an authorized release
+test: compare the artifact IDs in smoke and publication logs, including a
+downstream rerun; then exercise a wrong or missing pillar fixture and, in
+a separate run with a passing smoke, a failing harness check. In both failure
+runs, Tag Manager publication must be skipped and certificates must remain
+eligible. Check the fork, same-repo PR, push and manual cases against the
+repository's OIDC trust and branch protection settings.
