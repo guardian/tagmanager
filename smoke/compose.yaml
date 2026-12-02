@@ -1,0 +1,33 @@
+services:
+  ministack:
+    image: ministackorg/ministack:1.5.46
+    network_mode: none
+    environment:
+      BIND_HOST: "127.0.0.1"
+      PERSIST_STATE: "0"
+      S3_PERSIST: "0"
+
+  smoke:
+    image: eclipse-temurin:11-jre-jammy@sha256:48414c3b3b3476fd38078ebb2e4b21a1e62d6ff6ccf8981d4d9e226e7cca3c34
+    network_mode: service:ministack
+    init: true
+    volumes:
+      - type: bind
+        source: ${SMOKE_STAGE:?}
+        target: /smoke
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SMOKE_DEB:?}
+        target: /inputs/tag-manager.deb
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../cloudformation/pillar-dynamo.yaml
+        target: /inputs/pillar-dynamo.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["java", "-cp", "/smoke/*", "smoke.Smoke", "/inputs/tag-manager.deb", "/inputs/pillar-dynamo.yaml"]
