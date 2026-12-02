@@ -21,6 +21,8 @@ import software.amazon.awssdk.services.sts.StsClient
 import software.amazon.awssdk.services.sts.model.AssumeRoleRequest
 import software.amazon.awssdk.services.sts.auth.StsAssumeRoleCredentialsProvider
 
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
+import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRequest
 import com.twitter.scrooge.ThriftStruct
 import play.api.Logging
 
@@ -54,6 +56,20 @@ object AWS {
   lazy val s3Client: S3Client = S3Client.builder()
     .region(regionV2)
     .build()
+
+  lazy val secretsManagerClient: SecretsManagerClient =
+    SecretsManagerClient.builder().region(regionV2).build()
+
+  def getSecretString(secretId: String): String = {
+    val secretString = secretsManagerClient.getSecretValue(
+      GetSecretValueRequest.builder().secretId(secretId).build()
+    ).secretString()
+    Option(secretString).filter(_.nonEmpty).getOrElse {
+      throw new IllegalStateException(
+        s"Secrets Manager secret '$secretId' has no SecretString value"
+      )
+    }
+  }
 
   private lazy val frontendCredentialsProvider = Config().frontendBucketWriteRole.map { role =>
     StsAssumeRoleCredentialsProvider.builder()

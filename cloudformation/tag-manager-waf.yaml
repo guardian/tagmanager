@@ -1,0 +1,378 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: WAF (WebACL) for Tag Manager
+Parameters:
+  Stage:
+    Description: Environment name
+    Type: String
+    AllowedValues:
+      - PROD
+      - CODE
+Resources:
+  TagManagerWAF:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: !Sub "TagManager-${Stage}-WAF"
+      Scope: CLOUDFRONT
+      DefaultAction:
+        Allow: {}
+      VisibilityConfig:
+        CloudWatchMetricsEnabled: true
+        MetricName: !Sub "TagManager-${Stage}-WAF"
+        SampledRequestsEnabled: false
+      DataProtectionConfig:
+        DataProtections:
+          - Action: SUBSTITUTION
+            Field:
+              FieldType: SINGLE_HEADER
+              FieldKeys:
+                - authorization
+                - cookie
+                - x-gu-tools-hmac-token
+          - Action: SUBSTITUTION
+            Field:
+              FieldType: QUERY_STRING
+      Rules:
+        - Name: "AWS-AWSManagedRulesAdminProtectionRuleSet"
+          OverrideAction:
+            None: {}
+          Priority: 1
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: "AWSManagedRulesAdminProtectionRuleSet"
+              VendorName: "AWS"
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: "AWS-AWSManagedRulesAdminProtectionRuleSet"
+            SampledRequestsEnabled: false
+        - Name: "AWS-AWSManagedRulesAmazonIpReputationList"
+          OverrideAction:
+            None: {}
+          Priority: 2
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: "AWSManagedRulesAmazonIpReputationList"
+              VendorName: "AWS"
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: "AWS-AWSManagedRulesAmazonIpReputationList"
+            SampledRequestsEnabled: false
+        - Name: "AWS-AWSManagedRulesAnonymousIpList"
+          OverrideAction:
+            Count: {}
+          Priority: 3
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: "AWSManagedRulesAnonymousIpList"
+              VendorName: "AWS"
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: "AWS-AWSManagedRulesAnonymousIpList"
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesCommonRuleSet
+          OverrideAction:
+            Count: {}
+          Priority: 4
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules:
+                - Name: SizeRestrictions_BODY
+                - Name: SizeRestrictions_QUERYSTRING
+                - Name: CrossSiteScripting_BODY
+              Name: AWSManagedRulesCommonRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: AWS-AWSManagedRulesCommonRuleSet
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesKnownBadInputsRuleSet
+          OverrideAction:
+            Count: {}
+          Priority: 5
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: AWSManagedRulesKnownBadInputsRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: AWS-AWSManagedRulesKnownBadInputsRuleSet
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesLinuxRuleSet
+          OverrideAction:
+            Count: {}
+          Priority: 6
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: AWSManagedRulesLinuxRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: AWS-AWSManagedRulesLinuxRuleSet
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesUnixRuleSet
+          OverrideAction:
+            Count: {}
+          Priority: 7
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules: []
+              Name: AWSManagedRulesUnixRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: AWS-AWSManagedRulesUnixRuleSet
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesAdminProtectionRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: admin-protection-rule-set
+                    Value: "true"
+          Priority: 8
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:admin-protection:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesAdminProtectionRuleSet-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesAmazonIpReputationList-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: amazon-ip-reputation-list
+                    Value: "true"
+          Priority: 9
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:amazon-ip-list:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesAmazonIpReputationList-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesAnonymousIpList-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: anonymous-ip-list
+                    Value: "true"
+          Priority: 10
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:anonymous-ip-list:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesAnonymousIpList-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesCommonRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: common-rule-set
+                    Value: "true"
+          Priority: 11
+          Statement:
+            AndStatement:
+              Statements:
+                - LabelMatchStatement:
+                    Key: "awswaf:managed:aws:core-rule-set:"
+                    Scope: NAMESPACE
+                - NotStatement:
+                    Statement:
+                      LabelMatchStatement:
+                        Key: "awswaf:managed:aws:core-rule-set:SizeRestrictions_Body"
+                        Scope: LABEL
+                - NotStatement:
+                    Statement:
+                      LabelMatchStatement:
+                        Key: "awswaf:managed:aws:core-rule-set:SizeRestrictions_QueryString"
+                        Scope: LABEL
+                - NotStatement:
+                    Statement:
+                      LabelMatchStatement:
+                        Key: "awswaf:managed:aws:core-rule-set:CrossSiteScripting_Body"
+                        Scope: LABEL
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesCommonRuleSet-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesKnownBadInputsRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: known-bad-inputs-rule-set
+                    Value: "true"
+          Priority: 12
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:known-bad-inputs:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesKnownBadInputsRuleSet-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesLinuxRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: linux-rule-set
+                    Value: "true"
+          Priority: 13
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:linux-os:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesLinuxRuleSet-Header
+            SampledRequestsEnabled: false
+        - Name: AWS-AWSManagedRulesUnixRuleSet-Header
+          Action:
+            Count:
+              CustomRequestHandling:
+                InsertHeaders:
+                  - Name: unix-rule-set
+                    Value: "true"
+          Priority: 14
+          Statement:
+            LabelMatchStatement:
+              Key: "awswaf:managed:aws:posix-os:"
+              Scope: NAMESPACE
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: false
+            MetricName: AWS-AWSManagedRulesUnixRuleSet-Header
+            SampledRequestsEnabled: false
+  TagManagerWAFLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: !Sub "aws-waf-logs-tag-manager-${Stage}"
+      RetentionInDays: 30
+  TagManagerWAFLoggingConfiguration:
+    Type: AWS::WAFv2::LoggingConfiguration
+    Properties:
+      ResourceArn: !GetAtt TagManagerWAF.Arn
+      LogDestinationConfigs:
+        - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${TagManagerWAFLogGroup}"
+      LoggingFilter:
+        DefaultBehavior: DROP
+        Filters:
+          - Behavior: KEEP
+            Requirement: MEETS_ANY
+            Conditions:
+              - ActionCondition:
+                  Action: COUNT
+              - ActionCondition:
+                  Action: BLOCK
+              - ActionCondition:
+                  Action: EXCLUDED_AS_COUNT
+  TagManagerWebACLParameterPublisherRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: PublishWebACLArnToSSM
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:PutParameter
+                Resource: !Sub "arn:${AWS::Partition}:ssm:eu-west-1:${AWS::AccountId}:parameter/${Stage}/flexible/tagManagerWebAclArn"
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: "*"
+  TagManagerWebACLParameterPublisher:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt TagManagerWebACLParameterPublisherRole.Arn
+      Timeout: 30
+      Code:
+        ZipFile: |
+          import boto3
+          import json
+          import urllib.request
+
+          ssm = boto3.client("ssm", region_name="eu-west-1")
+
+          def respond(event, context, status, physical_resource_id, reason=""):
+              body = {
+                  "Status": status,
+                  "Reason": reason or f"See CloudWatch log stream: {context.log_stream_name}",
+                  "PhysicalResourceId": physical_resource_id,
+                  "StackId": event["StackId"],
+                  "RequestId": event["RequestId"],
+                  "LogicalResourceId": event["LogicalResourceId"],
+              }
+              encoded = json.dumps(body).encode("utf-8")
+              request = urllib.request.Request(
+                  event["ResponseURL"],
+                  data=encoded,
+                  headers={"content-type": "", "content-length": str(len(encoded))},
+                  method="PUT",
+              )
+              with urllib.request.urlopen(request) as response:
+                  response.read()
+
+          def handler(event, context):
+              physical_resource_id = event.get(
+                  "PhysicalResourceId", event["LogicalResourceId"]
+              )
+              try:
+                  if event["RequestType"] != "Delete":
+                      parameter_name = event["ResourceProperties"]["ParameterName"]
+                      ssm.put_parameter(
+                          Name=parameter_name,
+                          Type="String",
+                          Value=event["ResourceProperties"]["WebACLArn"],
+                          Overwrite=True,
+                          Description="Tag Manager CloudFront WebACL ARN",
+                      )
+                      physical_resource_id = parameter_name
+                  respond(event, context, "SUCCESS", physical_resource_id)
+              except Exception as error:
+                  respond(event, context, "FAILED", physical_resource_id, str(error))
+                  raise
+  TagManagerWebACLParameterPublisherPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref TagManagerWebACLParameterPublisher
+      Principal: cloudformation.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/TagManagerWAF-${Stage}/*"
+  TagManagerWebACLParameter:
+    Type: Custom::PublishWebACLArn
+    DependsOn: TagManagerWebACLParameterPublisherPermission
+    Properties:
+      ServiceToken: !GetAtt TagManagerWebACLParameterPublisher.Arn
+      ParameterName: !Sub "/${Stage}/flexible/tagManagerWebAclArn"
+      WebACLArn: !GetAtt TagManagerWAF.Arn
+Outputs:
+  WebACLArn:
+    Description: ARN published to /${Stage}/flexible/tagManagerWebAclArn
+    Value: !GetAtt TagManagerWAF.Arn

@@ -120,6 +120,16 @@ jobs:
             tag-manager:
               - target/tag-manager.deb
 
+      - name: Upload CloudFront WAF project to riff-raff
+        uses: guardian/actions-riff-raff@v2
+        with:
+          configPath: cloudfront-waf-riff-raff.yaml
+          projectName: editorial-tools:tag-manager-waf
+          buildNumberOffset: 1654
+          contentDirectories: |
+            cloudformation-tag-manager-waf:
+              - cloudformation/tag-manager-waf.yaml
+
   publish-certificates:
     name: Publish certificates
     needs: CI
