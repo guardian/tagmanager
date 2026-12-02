@@ -121,6 +121,20 @@ Resources:
           - arn:aws:s3:::guconf-flexible/tag-manager/*
       Roles:
       - !Ref 'TagManagerRole'
+  TagManagerReadOriginHeaderSecretPolicy:
+    Type: AWS::IAM::Policy
+    Condition: IsCode
+    Properties:
+      PolicyName: TagManagerReadOriginHeaderSecretPolicy
+      PolicyDocument:
+        Statement:
+        - Effect: Allow
+          Action:
+          - secretsmanager:GetSecretValue
+          Resource:
+          - !Sub "arn:aws:secretsmanager:eu-west-1:${AWS::AccountId}:secret:tagmanager/${Stage}/origin-header-*"
+      Roles:
+      - !Ref 'TagManagerRole'
   TagManagerPanDomainPolicy:
     Type: AWS::IAM::Policy
     Properties:
@@ -329,6 +343,11 @@ Resources:
                 - "TLSv1.2"
             DomainName: !GetAtt TagManagerLoadBalancer.DNSName
             Id: !Ref 'TagManagerLoadBalancer'
+            OriginCustomHeaders: !If
+              - IsCode
+              - - HeaderName: "X-Gu-TagManager-Origin-Verify"
+                  HeaderValue: !Sub '{{resolve:secretsmanager:tagmanager/${Stage}/origin-header:SecretString}}'
+              - !Ref AWS::NoValue
         ViewerCertificate:
           AcmCertificateArn: !Sub '{{resolve:ssm:/${Stage}/flexible/tagmanager/cloudFrontCertificateArn}}'
           MinimumProtocolVersion: "TLSv1.2_2021"
