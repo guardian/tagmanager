@@ -8,7 +8,6 @@ import play.api.BuiltInComponentsFromContext
 import play.api.libs.ws.ahc.AhcWSComponents
 import play.api.mvc.EssentialFilter
 import play.api.routing.Router
-import filters.CloudFrontOriginHeaderFilter
 import filters.RequestLoggingFilter
 import play.filters.HttpFiltersComponents
 import router.Routes
@@ -26,7 +25,6 @@ class AppComponents(context: Context, config: Config)
     super.httpFilters
       .filterNot(allowedHostsFilter ==)
       .filterNot(csrfFilter ==) :+
-      new CloudFrontOriginHeaderFilter(config.cloudFrontOriginHeaderSecret) :+
       new RequestLoggingFilter
 
   new ClusterSynchronisation(context.lifecycle)
