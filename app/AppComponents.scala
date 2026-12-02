@@ -29,9 +29,11 @@ class AppComponents(context: Context, config: Config)
       new CloudFrontOriginHeaderFilter(config.cloudFrontOriginHeaderSecret) :+
       new RequestLoggingFilter
 
-  new ClusterSynchronisation(context.lifecycle)
-  new JobRunner(context.lifecycle)
-  new SponsorshipLifecycleJobs(context.lifecycle)
+  if (configuration.get[Boolean]("tag-manager.background-workers.enabled")) {
+    new ClusterSynchronisation(context.lifecycle)
+    new JobRunner(context.lifecycle)
+    new SponsorshipLifecycleJobs(context.lifecycle)
+  }
 
   val panDomainSettings = PanDomainAuthSettingsRefresher(
     domain = config.pandaDomain,

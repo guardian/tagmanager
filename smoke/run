@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 1 || $1 != /* || ! -f $1 ]]; then
+  echo "Usage: smoke/run /absolute/path/to/tag-manager.deb" >&2
+  exit 2
+fi
+export SMOKE_DEB
+SMOKE_DEB=$(realpath -- "$1")
+cd -- "$(dirname -- "$0")"
+
+# Bind mounts must refer to this machine, not a remote Docker daemon.
+docker_local() {
+  local limit=$1
+  shift
+  timeout --kill-after=5s "$limit" docker --host unix:///var/run/docker.sock "$@"
+}
+docker_local 10s info --format '{{.ServerVersion}}' >/dev/null
+docker_local 10s compose version >/dev/null
+
+nonce=$(cat /proc/sys/kernel/random/uuid)
+project="tag-manager-smoke-$nonce"
+export SMOKE_STAGE
+SMOKE_STAGE=$(mktemp -d)
+compose() {
+  local limit=$1
+  shift
+  docker_local "$limit" compose --env-file /dev/null -f compose.yaml -p "$project" "$@"
+}
+started=false
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if "$started"; then
+    if (( status != 0 )); then
+      compose 10s logs --no-color --tail 100 ministack >&2 || true
+    fi
+    compose 30s down --volumes --timeout 5 || { (( status != 0 )) || status=1; }
+  fi
+  rm -rf -- "$SMOKE_STAGE" || { (( status != 0 )) || status=1; }
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+sbt stageSmoke
+started=true
+compose 120s up -d ministack
+compose 6m run --rm --no-deps -T smoke
