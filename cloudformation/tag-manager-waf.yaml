@@ -364,7 +364,7 @@ Resources:
       FunctionName: !Ref TagManagerWebACLParameterPublisher
       Principal: cloudformation.amazonaws.com
       SourceAccount: !Ref AWS::AccountId
-      SourceArn: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/TagManagerWAF/*"
+      SourceArn: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/TagManagerWAF-${Stage}/*"
   TagManagerWebACLParameter:
     Type: Custom::PublishWebACLArn
     DependsOn: TagManagerWebACLParameterPublisherPermission
