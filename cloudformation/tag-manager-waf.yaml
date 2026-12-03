@@ -7,6 +7,8 @@ Parameters:
     AllowedValues:
       - PROD
       - CODE
+Conditions:
+  IsProd: !Equals [!Ref Stage, PROD]
 Resources:
   TagManagerWAF:
     Type: AWS::WAFv2::WebACL
@@ -33,8 +35,10 @@ Resources:
               FieldType: QUERY_STRING
       Rules:
         - Name: "AWS-AWSManagedRulesAdminProtectionRuleSet"
-          OverrideAction:
-            None: {}
+          OverrideAction: !If
+            - IsProd
+            - Count: {}
+            - None: {}
           Priority: 1
           Statement:
             ManagedRuleGroupStatement:
@@ -46,8 +50,10 @@ Resources:
             MetricName: "AWS-AWSManagedRulesAdminProtectionRuleSet"
             SampledRequestsEnabled: false
         - Name: "AWS-AWSManagedRulesAmazonIpReputationList"
-          OverrideAction:
-            None: {}
+          OverrideAction: !If
+            - IsProd
+            - Count: {}
+            - None: {}
           Priority: 2
           Statement:
             ManagedRuleGroupStatement:
