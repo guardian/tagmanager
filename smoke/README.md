@@ -14,14 +14,13 @@ scripts, or start systemd. To build a local candidate use the frontend, icons an
 
 The runner stages the harness jars with sbt, then creates a unique Compose
 project. The Java runner shares the fresh MiniStack container's loopback-only
-network namespace and verifies both the isolation and the reported MiniStack
-version before writing anything.
-Keep the image tag in `compose.yaml` and the expected version in `Smoke.scala`
-and its test in sync. The real `cloudformation/pillar-dynamo.yaml` is applied
-whole with `Stage=DEV`. A successful run checks that the table is active, that
-the packaged app starts, that `/api/pillar/:id` rejects a request without a
-cookie (HTTP 401), and that the authenticated request returns the exact
-synthetic numeric ID and name (HTTP 200).
+network namespace and verifies isolation and service availability before
+provisioning. The MiniStack image is pinned by digest in `compose.yaml`.
+The real `cloudformation/pillar-dynamo.yaml` is applied whole with `Stage=DEV`.
+A successful run checks that the table is active, that the packaged app starts,
+that `/api/pillar/:id` rejects a request without a cookie (HTTP 401), and that
+the authenticated request returns the exact synthetic numeric ID and name
+(HTTP 200).
 
 The app loads synthetic DEV properties, PanDomain settings and the editorial
 permissions cache from MiniStack S3. The harness generates a fresh signing
