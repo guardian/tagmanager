@@ -59,6 +59,8 @@ lazy val dependencies = Seq(
 )
 
 dependencyOverrides ++= Seq(
+    // Override the transitive dependency version pulled in by amazon-kinesis-client.
+  "org.apache.kafka" % "kafka-clients" % "3.9.2",
   // Override the transitive dependency version pulled in by com.gu:content-api-client-default_2.13.
   "org.apache.thrift" % "libthrift" % "0.24.0",
   // Override the transitive dependency version pulled in by amazon-kinesis-client.
