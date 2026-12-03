@@ -51,13 +51,13 @@ sealed trait Config {
   }
 
   lazy val cloudFrontOriginHeaderSecret: Option[String] = aws.stage match {
-    case "CODE" =>
+    case "CODE" | "PROD" =>
       Some(
         AWS.getSecretString(
           s"tagmanager/${aws.stage}/origin-header"
         )
       )
-    case "DEV" | "PROD" => None
+    case "DEV" => None
     case stage =>
       throw new IllegalStateException(
         s"Unsupported stage for CloudFront origin verification: $stage"
