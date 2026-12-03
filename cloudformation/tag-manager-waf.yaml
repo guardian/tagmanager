@@ -50,10 +50,8 @@ Resources:
             MetricName: "AWS-AWSManagedRulesAdminProtectionRuleSet"
             SampledRequestsEnabled: false
         - Name: "AWS-AWSManagedRulesAmazonIpReputationList"
-          OverrideAction: !If
-            - IsProd
-            - Count: {}
-            - None: {}
+          OverrideAction:
+            None: {}
           Priority: 2
           Statement:
             ManagedRuleGroupStatement:
@@ -95,7 +93,7 @@ Resources:
             SampledRequestsEnabled: false
         - Name: AWS-AWSManagedRulesKnownBadInputsRuleSet
           OverrideAction:
-            Count: {}
+            None: {}
           Priority: 5
           Statement:
             ManagedRuleGroupStatement:
@@ -108,7 +106,7 @@ Resources:
             SampledRequestsEnabled: false
         - Name: AWS-AWSManagedRulesLinuxRuleSet
           OverrideAction:
-            Count: {}
+            None: {}
           Priority: 6
           Statement:
             ManagedRuleGroupStatement:
@@ -121,7 +119,7 @@ Resources:
             SampledRequestsEnabled: false
         - Name: AWS-AWSManagedRulesUnixRuleSet
           OverrideAction:
-            Count: {}
+            None: {}
           Priority: 7
           Statement:
             ManagedRuleGroupStatement:
