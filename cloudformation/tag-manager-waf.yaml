@@ -35,10 +35,8 @@ Resources:
               FieldType: QUERY_STRING
       Rules:
         - Name: "AWS-AWSManagedRulesAdminProtectionRuleSet"
-          OverrideAction: !If
-            - IsProd
-            - Count: {}
-            - None: {}
+          OverrideAction:
+            None: {}
           Priority: 1
           Statement:
             ManagedRuleGroupStatement:
