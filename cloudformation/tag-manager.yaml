@@ -51,7 +51,6 @@ Parameters:
     Default: pl-4fa04526
 Conditions:
   IsProd: !Equals [!Ref Stage, PROD]
-  IsCode: !Equals [!Ref Stage, CODE]
 Mappings:
   Config:
     CODE:
@@ -123,7 +122,6 @@ Resources:
       - !Ref 'TagManagerRole'
   TagManagerReadOriginHeaderSecretPolicy:
     Type: AWS::IAM::Policy
-    Condition: IsCode
     Properties:
       PolicyName: TagManagerReadOriginHeaderSecretPolicy
       PolicyDocument:
@@ -343,11 +341,9 @@ Resources:
                 - "TLSv1.2"
             DomainName: !GetAtt TagManagerLoadBalancer.DNSName
             Id: !Ref 'TagManagerLoadBalancer'
-            OriginCustomHeaders: !If
-              - IsCode
-              - - HeaderName: "X-Gu-TagManager-Origin-Verify"
-                  HeaderValue: !Sub '{{resolve:secretsmanager:tagmanager/${Stage}/origin-header:SecretString}}'
-              - !Ref AWS::NoValue
+            OriginCustomHeaders:
+              - HeaderName: "X-Gu-TagManager-Origin-Verify"
+                HeaderValue: !Sub '{{resolve:secretsmanager:tagmanager/${Stage}/origin-header:SecretString}}'
         ViewerCertificate:
           AcmCertificateArn: !Sub '{{resolve:ssm:/${Stage}/flexible/tagmanager/cloudFrontCertificateArn}}'
           MinimumProtocolVersion: "TLSv1.2_2021"
