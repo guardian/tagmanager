@@ -57,24 +57,17 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  smoke-harness-checks:
-    name: Check smoke harness
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: guardian/setup-scala@v1
-      - name: Check formatting and run unit tests
-        working-directory: smoke
-        run: sbt scalafmtCheckAll scalafmtSbtCheck test
-
   tag-manager-read-smoke:
     name: Smoke test Tag Manager reads
     needs: CI
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: guardian/setup-scala@v1
+      - name: Check harness formatting and run unit tests
+        working-directory: smoke
+        run: sbt scalafmtCheckAll scalafmtSbtCheck test
       - uses: actions/download-artifact@v4
         with:
           artifact-ids: ${{ needs.CI.outputs.artifact-id || 'missing-artifact-id' }}
@@ -85,7 +78,7 @@ jobs:
 
   publish-tag-manager:
     name: Publish Tag Manager
-    needs: [CI, smoke-harness-checks, tag-manager-read-smoke]
+    needs: [CI, tag-manager-read-smoke]
     # Fork and Dependabot PRs do not get the release role secret.
     if: >-
       github.event_name != 'pull_request' ||

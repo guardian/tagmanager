@@ -14,14 +14,13 @@ scripts, or start systemd. To build a local candidate use the frontend, icons an
 
 The runner stages the harness jars with sbt, then creates a unique Compose
 project. The Java runner shares the fresh MiniStack container's loopback-only
-network namespace and verifies both the isolation and the reported MiniStack
-version before writing anything.
-Keep the image tag in `compose.yaml` and the expected version in `Smoke.scala`
-and its test in sync. The real `cloudformation/pillar-dynamo.yaml` is applied
-whole with `Stage=DEV`. A successful run checks that the table is active, that
-the packaged app starts, that `/api/pillar/:id` rejects a request without a
-cookie (HTTP 401), and that the authenticated request returns the exact
-synthetic numeric ID and name (HTTP 200).
+network namespace and verifies isolation and service availability before
+provisioning. The MiniStack image is pinned by digest in `compose.yaml`.
+The real `cloudformation/pillar-dynamo.yaml` is applied whole with `Stage=DEV`.
+A successful run checks that the table is active, that the packaged app starts,
+that `/api/pillar/:id` rejects a request without a cookie (HTTP 401), and that
+the authenticated request returns the exact synthetic numeric ID and name
+(HTTP 200).
 
 The app loads synthetic DEV properties, PanDomain settings and the editorial
 permissions cache from MiniStack S3. The harness generates a fresh signing
@@ -57,9 +56,9 @@ deployed routing, IAM, cross-account access or live SSO and permissions.
 
 The `CI` job builds and uploads one release candidate. The read smoke and Tag
 Manager publication download it by the same upload's artifact ID, including
-when a downstream job is retried. Tag Manager publication requires the build,
-harness checks and packaged read smoke to succeed. Certificates still require
-the build, but neither smoke job gates their publication.
+when a downstream job is retried. The read smoke job checks harness formatting
+and runs unit tests before launching Compose. Tag Manager publication requires
+that job to succeed. Certificate publication only requires the build.
 
 Both publications remain eligible on `main` pushes, manual dispatches and
 same-repository PRs that can use the release role. Fork and Dependabot PRs run
@@ -67,8 +66,8 @@ the credential-free jobs without attempting publication.
 
 Before merging, verify this on a hosted runner with an authorized release
 test: compare the artifact IDs in smoke and publication logs, including a
-downstream rerun; then exercise a wrong or missing pillar fixture and, in
-a separate run with a passing smoke, a failing harness check. In both failure
-runs, Tag Manager publication must be skipped and certificates must remain
-eligible. Check the fork, same-repo PR, push and manual cases against the
-repository's OIDC trust and branch protection settings.
+downstream rerun; then exercise a wrong or missing pillar fixture and, in a
+separate run, a failing harness check. The latter should stop the job before
+Compose starts. In both failure runs, Tag Manager publication must be skipped
+and certificates must remain eligible. Check the fork, same-repo PR, push and
+manual cases against the repository's OIDC trust and branch protection settings.
