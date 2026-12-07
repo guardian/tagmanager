@@ -10,20 +10,18 @@ on:
   push:
     branches:
       - main
+
+permissions:
+  contents: read
+
 jobs:
+  # Keep the existing build check name for branch protection.
   CI:
     runs-on: ubuntu-latest
-    permissions:
-      # required by aws-actions/configure-aws-credentials
-      id-token: write
-      contents: read
+    outputs:
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v4
-
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.GU_RIFF_RAFF_ROLE_ARN }}
-          aws-region: eu-west-1
 
       - uses: actions/setup-node@v3
         with:
@@ -50,6 +48,56 @@ jobs:
       - name: Rename debian artifact
         run: mv target/tag-manager_1.0_all.deb target/tag-manager.deb
 
+      - name: Upload release candidate
+        id: artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tag-manager-release-${{ github.run_attempt }}
+          path: target/tag-manager.deb
+          if-no-files-found: error
+          compression-level: 0
+
+  tag-manager-read-smoke:
+    name: Smoke test Tag Manager reads
+    needs: CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: guardian/setup-scala@v1
+      - name: Check harness formatting and run unit tests
+        working-directory: smoke
+        run: sbt scalafmtCheckAll scalafmtSbtCheck test
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.CI.outputs.artifact-id || 'missing-artifact-id' }}
+          path: target
+          merge-multiple: true
+      - name: Run packaged read smoke
+        run: ./smoke/run "$GITHUB_WORKSPACE/target/tag-manager.deb"
+
+  publish-tag-manager:
+    name: Publish Tag Manager
+    needs: [CI, tag-manager-read-smoke]
+    # Fork and Dependabot PRs do not get the release role secret.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.CI.outputs.artifact-id || 'missing-artifact-id' }}
+          path: target
+          merge-multiple: true
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GU_RIFF_RAFF_ROLE_ARN }}
+          aws-region: eu-west-1
       - uses: guardian/actions-riff-raff@v2
         with:
           projectName: editorial-tools:tag-manager
@@ -64,7 +112,33 @@ jobs:
               - cloudformation/pillar-audit-dynamo.yaml
             tag-manager:
               - target/tag-manager.deb
-        
+
+      - name: Upload CloudFront WAF project to riff-raff
+        uses: guardian/actions-riff-raff@v2
+        with:
+          configPath: cloudfront-waf-riff-raff.yaml
+          projectName: editorial-tools:tag-manager-waf
+          buildNumberOffset: 1654
+          contentDirectories: |
+            cloudformation-tag-manager-waf:
+              - cloudformation/tag-manager-waf.yaml
+
+  publish-certificates:
+    name: Publish certificates
+    needs: CI
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GU_RIFF_RAFF_ROLE_ARN }}
+          aws-region: eu-west-1
       - name: Upload certificates project to riff-raff
         uses: guardian/actions-riff-raff@v2
         with:
