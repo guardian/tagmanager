@@ -66,7 +66,8 @@ dependencyOverrides ++= Seq(
   // Override the transitive dependency version pulled in by amazon-kinesis-client.
   "org.xerial.snappy" % "snappy-java" % "1.1.10.9",
   // Override the transitive dependency version pulled in by amazon-kinesis-client.
-  "com.squareup.wire" % "wire-runtime" % "6.4.5"
+  "com.squareup.wire" % "wire-runtime" % "6.4.5",
+  "com.squareup.wire" % "wire-runtime-jvm" % "6.4.5"
 )
 
 excludeDependencies ++= Seq(
