@@ -58,14 +58,18 @@ lazy val dependencies = Seq(
   "com.madgag" %% "scala-collection-plus" % "0.11"
 )
 
+// Override the following transitive dependency versions pulled in by amazon-kinesis-client.
+lazy val amazonKinesisClientOverrides = Seq(
+  "org.apache.kafka" % "kafka-clients" % "4.4.0",
+  "org.xerial.snappy" % "snappy-java" % "1.1.10.12",
+  "com.squareup.wire" % "wire-runtime" % "7.2.2",
+  "com.squareup.wire" % "wire-runtime-jvm" % "7.2.2"
+)
+
 dependencyOverrides ++= Seq(
   // Override the transitive dependency version pulled in by com.gu:content-api-client-default_2.13.
-  "org.apache.thrift" % "libthrift" % "0.24.0",
-  // Override the transitive dependency version pulled in by amazon-kinesis-client.
-  "org.xerial.snappy" % "snappy-java" % "1.1.10.9",
-  // Override the transitive dependency version pulled in by amazon-kinesis-client.
-  "com.squareup.wire" % "wire-runtime" % "6.4.5"
-)
+  "org.apache.thrift" % "libthrift" % "0.25.0",
+) ++ amazonKinesisClientOverrides
 
 excludeDependencies ++= Seq(
   ExclusionRule("net.sourceforge.htmlunit", "htmlunit"),
