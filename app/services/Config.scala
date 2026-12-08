@@ -18,15 +18,6 @@ object Config extends AwsInstanceTags {
   def apply() = {
     conf
   }
-
-  private[services] def cloudFrontOriginHeaderSecretForStage(stage: String): Option[String] =
-    stage match {
-      case "DEV" | "CODE" | "PROD" => None
-      case other =>
-        throw new IllegalStateException(
-          s"Unsupported stage for CloudFront origin verification: $other"
-        )
-    }
 }
 
 sealed trait Config {
@@ -59,8 +50,19 @@ sealed trait Config {
     lazy val region = remoteConfiguration.getOrElse("aws.region", "eu-west-1")
   }
 
-  lazy val cloudFrontOriginHeaderSecret: Option[String] =
-    cloudFrontOriginHeaderSecretForStage(aws.stage)
+  lazy val cloudFrontOriginHeaderSecret: Option[String] = aws.stage match {
+    case "CODE" =>
+      Some(
+        AWS.getSecretString(
+          s"tagmanager/${aws.stage}/cloudfront/origin-header"
+        )
+      )
+    case "DEV" | "PROD" => None
+    case stage =>
+      throw new IllegalStateException(
+        s"Unsupported stage for CloudFront origin verification: $stage"
+      )
+  }
 
   private def loadConfiguration = {
 

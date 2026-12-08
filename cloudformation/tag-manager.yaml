@@ -126,6 +126,7 @@ Resources:
     UpdateReplacePolicy: Retain
     Properties:
       Description: !Sub "CloudFront origin verification for tag-manager ${Stage}"
+      Name: !Sub "tagmanager/${Stage}/cloudfront/origin-header"
       GenerateSecretString:
         PasswordLength: 64
         ExcludePunctuation: true
