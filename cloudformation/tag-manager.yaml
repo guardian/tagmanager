@@ -51,7 +51,6 @@ Parameters:
     Default: pl-4fa04526
 Conditions:
   IsProd: !Equals [!Ref Stage, PROD]
-  IsCode: !Equals [!Ref Stage, CODE]
 Mappings:
   Config:
     CODE:
@@ -121,9 +120,17 @@ Resources:
           - arn:aws:s3:::guconf-flexible/tag-manager/*
       Roles:
       - !Ref 'TagManagerRole'
+  TagManagerOriginHeaderSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: !Sub "CloudFront origin verification for tag-manager ${Stage}"
+      GenerateSecretString:
+        PasswordLength: 64
+        ExcludePunctuation: true
   TagManagerReadOriginHeaderSecretPolicy:
     Type: AWS::IAM::Policy
-    Condition: IsCode
     Properties:
       PolicyName: TagManagerReadOriginHeaderSecretPolicy
       PolicyDocument:
@@ -132,7 +139,7 @@ Resources:
           Action:
           - secretsmanager:GetSecretValue
           Resource:
-          - !Sub "arn:aws:secretsmanager:eu-west-1:${AWS::AccountId}:secret:tagmanager/${Stage}/origin-header-*"
+          - !Ref TagManagerOriginHeaderSecret
       Roles:
       - !Ref 'TagManagerRole'
   TagManagerPanDomainPolicy:
@@ -343,11 +350,9 @@ Resources:
                 - "TLSv1.2"
             DomainName: !GetAtt TagManagerLoadBalancer.DNSName
             Id: !Ref 'TagManagerLoadBalancer'
-            OriginCustomHeaders: !If
-              - IsCode
-              - - HeaderName: "X-Gu-TagManager-Origin-Verify"
-                  HeaderValue: !Sub '{{resolve:secretsmanager:tagmanager/${Stage}/origin-header:SecretString}}'
-              - !Ref AWS::NoValue
+            OriginCustomHeaders:
+              - HeaderName: "X-Gu-TagManager-Origin-Verify"
+                HeaderValue: !Sub '{{resolve:secretsmanager:${TagManagerOriginHeaderSecret}:SecretString}}'
         ViewerCertificate:
           AcmCertificateArn: !Sub '{{resolve:ssm:/${Stage}/flexible/tagmanager/cloudFrontCertificateArn}}'
           MinimumProtocolVersion: "TLSv1.2_2021"

@@ -54,6 +54,22 @@ unminified code when it detects a change to the javascript. Refresh the webpage 
 2. `./scripts/client-dev.sh` This scripts starts a [webpack-dev-server](https://webpack.github.io/docs/webpack-dev-server.html)
 alongside the application which provides Hot Reloading. Changes you make to code should be immediately visible in the browser
 
+### CloudFront origin verification
+
+The Tag Manager stack generates and retains a Secrets Manager secret for each stage.
+CloudFront sends its value in `X-Gu-TagManager-Origin-Verify` in CODE and PROD.
+The application does not currently enforce the header. Deploy and verify the header
+in CODE first, then PROD; enable enforcement separately after CloudFront propagation.
+Before updating CloudFront, check that the currently deployed application does not
+enforce an older secret: CloudFormation updates before the application deployment.
+
+The secret has a CloudFormation-generated name and is retained if the stack is deleted
+or the resource is replaced. Do not rotate or replace it without coordinating a
+CloudFront update and application deployment: CloudFront resolves the value during a
+stack update, whereas an enforcing application would read it at startup. When adding
+enforcement, configure the application to read the ARN of `TagManagerOriginHeaderSecret`;
+the instance role is already permitted to read that specific secret.
+
 Developing
 ==========
 
