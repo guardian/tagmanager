@@ -27,7 +27,6 @@ lazy val dependencies = Seq(
   "software.amazon.awssdk" % "sts" % awsSdk2Version,
   "software.amazon.awssdk" % "kinesis" % awsSdk2Version,
   "software.amazon.awssdk" % "cloudwatch" % awsSdk2Version,
-  "software.amazon.awssdk" % "secretsmanager" % awsSdk2Version,
   "software.amazon.awssdk" % "dynamodb" % awsSdk2Version,
   "software.amazon.awssdk" % "dynamodb-enhanced" % awsSdk2Version,
   "software.amazon.awssdk" % "imds" % awsSdk2Version,
