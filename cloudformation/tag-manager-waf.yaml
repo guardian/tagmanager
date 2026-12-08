@@ -128,38 +128,6 @@ Resources:
             CloudWatchMetricsEnabled: true
             MetricName: AWS-AWSManagedRulesUnixRuleSet
             SampledRequestsEnabled: false
-        - Name: AWS-AWSManagedRulesAdminProtectionRuleSet-Header
-          Action:
-            Count:
-              CustomRequestHandling:
-                InsertHeaders:
-                  - Name: admin-protection-rule-set
-                    Value: "true"
-          Priority: 8
-          Statement:
-            LabelMatchStatement:
-              Key: "awswaf:managed:aws:admin-protection:"
-              Scope: NAMESPACE
-          VisibilityConfig:
-            CloudWatchMetricsEnabled: false
-            MetricName: AWS-AWSManagedRulesAdminProtectionRuleSet-Header
-            SampledRequestsEnabled: false
-        - Name: AWS-AWSManagedRulesAmazonIpReputationList-Header
-          Action:
-            Count:
-              CustomRequestHandling:
-                InsertHeaders:
-                  - Name: amazon-ip-reputation-list
-                    Value: "true"
-          Priority: 9
-          Statement:
-            LabelMatchStatement:
-              Key: "awswaf:managed:aws:amazon-ip-list:"
-              Scope: NAMESPACE
-          VisibilityConfig:
-            CloudWatchMetricsEnabled: false
-            MetricName: AWS-AWSManagedRulesAmazonIpReputationList-Header
-            SampledRequestsEnabled: false
         - Name: AWS-AWSManagedRulesAnonymousIpList-Header
           Action:
             Count:
@@ -208,54 +176,6 @@ Resources:
           VisibilityConfig:
             CloudWatchMetricsEnabled: false
             MetricName: AWS-AWSManagedRulesCommonRuleSet-Header
-            SampledRequestsEnabled: false
-        - Name: AWS-AWSManagedRulesKnownBadInputsRuleSet-Header
-          Action:
-            Count:
-              CustomRequestHandling:
-                InsertHeaders:
-                  - Name: known-bad-inputs-rule-set
-                    Value: "true"
-          Priority: 12
-          Statement:
-            LabelMatchStatement:
-              Key: "awswaf:managed:aws:known-bad-inputs:"
-              Scope: NAMESPACE
-          VisibilityConfig:
-            CloudWatchMetricsEnabled: false
-            MetricName: AWS-AWSManagedRulesKnownBadInputsRuleSet-Header
-            SampledRequestsEnabled: false
-        - Name: AWS-AWSManagedRulesLinuxRuleSet-Header
-          Action:
-            Count:
-              CustomRequestHandling:
-                InsertHeaders:
-                  - Name: linux-rule-set
-                    Value: "true"
-          Priority: 13
-          Statement:
-            LabelMatchStatement:
-              Key: "awswaf:managed:aws:linux-os:"
-              Scope: NAMESPACE
-          VisibilityConfig:
-            CloudWatchMetricsEnabled: false
-            MetricName: AWS-AWSManagedRulesLinuxRuleSet-Header
-            SampledRequestsEnabled: false
-        - Name: AWS-AWSManagedRulesUnixRuleSet-Header
-          Action:
-            Count:
-              CustomRequestHandling:
-                InsertHeaders:
-                  - Name: unix-rule-set
-                    Value: "true"
-          Priority: 14
-          Statement:
-            LabelMatchStatement:
-              Key: "awswaf:managed:aws:posix-os:"
-              Scope: NAMESPACE
-          VisibilityConfig:
-            CloudWatchMetricsEnabled: false
-            MetricName: AWS-AWSManagedRulesUnixRuleSet-Header
             SampledRequestsEnabled: false
   TagManagerWAFLogGroup:
     Type: AWS::Logs::LogGroup

@@ -3,12 +3,14 @@ package filters
 import ch.qos.logback.classic.{Logger => LogbackLogger}
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
+import net.logstash.logback.encoder.LogstashEncoder
 import org.apache.pekko.actor.ActorSystem
 import org.apache.pekko.stream.Materializer
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers
 import org.slf4j.LoggerFactory
+import play.api.libs.json.Json
 import play.api.mvc.{RequestHeader, Result, Results}
 import play.api.test.FakeRequest
 
@@ -43,6 +45,13 @@ class RequestLoggingFilterTest
     } finally logbackLogger.detachAppender(appender)
   }
 
+  private def encodedEvent(event: ILoggingEvent): String = {
+    val encoder = new LogstashEncoder
+    encoder.start()
+    try new String(encoder.encode(event), java.nio.charset.StandardCharsets.UTF_8)
+    finally encoder.stop()
+  }
+
   "RequestLoggingFilter" - {
     "logs request details including origin, and passes a generated request ID downstream" in {
       var seenRequestId: Option[String] = None
@@ -75,6 +84,42 @@ class RequestLoggingFilterTest
         FakeRequest("GET", "/").withHeaders("X-Request-Id" -> "abc-123")
       val (_, events) = run(request, _ => Future.successful(Results.Ok))
       events.head.getMarkerList.get(0).toString should include("requestId=abc-123")
+    }
+
+    "logs only recognised WAF headers for rules left in count mode" in {
+      val request = FakeRequest("GET", "/").withHeaders(
+        "x-amzn-waf-anonymous-ip-list" -> "true",
+        "X-Amzn-Waf-Common-Rule-Set" -> "true",
+        "x-amzn-waf-admin-protection-rule-set" -> "true",
+        "x-amzn-waf-amazon-ip-reputation-list" -> "true",
+        "x-amzn-waf-known-bad-inputs-rule-set" -> "true",
+        "x-amzn-waf-linux-rule-set" -> "true",
+        "x-amzn-waf-unix-rule-set" -> "true",
+        "x-amzn-waf-unknown-rule" -> "true"
+      )
+      val (_, events) = run(request, _ => Future.successful(Results.Ok))
+      val encoded = encodedEvent(events.head)
+
+      (Json.parse(encoded) \ "wafRules").as[Seq[String]] shouldBe Seq(
+        "anonymous-ip-list",
+        "common-rule-set"
+      )
+      encoded should not include "admin-protection-rule-set"
+      encoded should not include "amazon-ip-reputation-list"
+      encoded should not include "known-bad-inputs-rule-set"
+      encoded should not include "linux-rule-set"
+      encoded should not include "unix-rule-set"
+      encoded should not include "unknown-rule"
+    }
+
+    "omits wafRules when no recognised count-mode headers are true" in {
+      val request = FakeRequest("GET", "/").withHeaders(
+        "x-amzn-waf-anonymous-ip-list" -> "false",
+        "x-amzn-waf-admin-protection-rule-set" -> "true"
+      )
+      val (_, events) = run(request, _ => Future.successful(Results.Ok))
+
+      (Json.parse(encodedEvent(events.head)) \ "wafRules").toOption shouldBe empty
     }
 
     "logs failed requests as errors and propagates the failure" in {
