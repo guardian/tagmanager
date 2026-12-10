@@ -118,7 +118,7 @@ object Smoke {
         val (status, body) = request(appAddress, Fixture.route, Some(auth.cookie))
           .getOrElse(throw new IllegalStateException("Read: could not reach the packaged pillar route"))
         Fixture.assertPillar(status, body)
-        println(s"Smoke passed: authenticated read of pillar ${Fixture.id} (${Fixture.name})")
+        println(s"Authenticated read passed for pillar ${Fixture.id} (${Fixture.name})")
       } finally stop(server)
     } catch {
       case NonFatal(error) =>
