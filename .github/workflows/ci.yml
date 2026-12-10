@@ -65,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: guardian/setup-scala@v1
-      - name: Check harness formatting and run unit tests
+      - name: Check smoke harness formatting and run unit tests
         working-directory: smoke
         run: sbt scalafmtCheckAll scalafmtSbtCheck test
       - uses: actions/download-artifact@v4
@@ -73,8 +73,8 @@ jobs:
           artifact-ids: ${{ needs.CI.outputs.artifact-id || 'missing-artifact-id' }}
           path: target
           merge-multiple: true
-      - name: Run packaged read smoke
-        run: ./smoke/run "$GITHUB_WORKSPACE/target/tag-manager.deb"
+      - name: Run packaged Tag Manager read smoke
+        run: ./scripts/test-smoke.sh "$GITHUB_WORKSPACE/target/tag-manager.deb"
 
   publish-tag-manager:
     name: Publish Tag Manager
