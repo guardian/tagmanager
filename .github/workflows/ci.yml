@@ -65,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: guardian/setup-scala@v1
-      - name: Check harness formatting and run unit tests
+      - name: Check smoke harness formatting and run unit tests
         working-directory: smoke
         run: sbt scalafmtCheckAll scalafmtSbtCheck test
       - uses: actions/download-artifact@v4
@@ -73,8 +73,8 @@ jobs:
           artifact-ids: ${{ needs.CI.outputs.artifact-id || 'missing-artifact-id' }}
           path: target
           merge-multiple: true
-      - name: Run packaged read smoke
-        run: ./smoke/run "$GITHUB_WORKSPACE/target/tag-manager.deb"
+      - name: Run packaged Tag Manager read smoke
+        run: ./scripts/test-smoke.sh "$GITHUB_WORKSPACE/target/tag-manager.deb"
 
   publish-tag-manager:
     name: Publish Tag Manager
@@ -82,7 +82,9 @@ jobs:
     # Fork and Dependabot PRs do not get the release role secret.
     if: >-
       github.event_name != 'pull_request' ||
-      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.actor != 'dependabot[bot]' &&
+       github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -128,7 +130,9 @@ jobs:
     needs: CI
     if: >-
       github.event_name != 'pull_request' ||
-      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.actor != 'dependabot[bot]' &&
+       github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     permissions:
       contents: read

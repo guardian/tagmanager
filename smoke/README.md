@@ -1,21 +1,35 @@
 # Packaged Tag Manager read smoke
 
-With a release-format Debian package already built, run from the repository root:
+Use Java 11, sbt, Bash, and Docker Compose v2 on Linux or macOS.
+On Linux, the runner uses `/var/run/docker.sock`. On macOS, start Docker
+Desktop and install GNU coreutils (`brew install coreutils`). The runner
+prefers `~/.docker/run/docker.sock` and falls back to `/var/run/docker.sock`.
+Keep the checkout and package in directories shared with Docker Desktop.
+
+To test a local candidate, run from the repository root:
 
 ```sh
-./smoke/run /absolute/path/to/tag-manager.deb
+./scripts/test-smoke.sh
 ```
 
-Use Linux (or a Linux VM), Java 11, sbt, Bash, and Docker Compose v2 with access
-to the local Docker socket at `/var/run/docker.sock`. The Java 11 runner
-container extracts the application, but does not install it, run maintainer
-scripts, or start systemd. To build a local candidate use the frontend, icons and
-`Debian/packageBin` steps in [CI](../.github/workflows/ci.yml).
+With no arguments, the script uses `target/tag-manager_1.0_all.deb` if it
+exists. Otherwise, it builds the frontend, icons, and Debian package before
+running the smoke test. For the build, use the Node.js version in
+[`.nvmrc`](../.nvmrc). To test a downloaded CI package instead, pass its
+absolute path or a path relative to your current directory:
 
-The runner stages the harness jars with sbt, then creates a unique Compose
-project. The Java runner shares the fresh MiniStack container's loopback-only
-network namespace and verifies isolation and service availability before
-provisioning. The MiniStack image is pinned by digest in `compose.yaml`.
+```sh
+./scripts/test-smoke.sh ~/Downloads/tag-manager.deb
+```
+
+The Java 11 runner container extracts the application, but does not install it,
+run maintainer scripts, or start systemd.
+
+The wrapper calls `smoke/run`, which also accepts an absolute package path when
+called directly. `smoke/run` stages the harness jars with sbt, then creates a
+unique Compose project. The Java runner shares the fresh MiniStack container's
+loopback-only network namespace and verifies isolation and service availability
+before provisioning. The MiniStack image is pinned by digest in `compose.yaml`.
 The real `cloudformation/pillar-dynamo.yaml` is applied whole with `Stage=DEV`.
 A successful run checks that the table is active, that the packaged app starts,
 that `/api/pillar/:id` rejects a request without a cookie (HTTP 401), and that
@@ -39,7 +53,7 @@ are disabled.
 
 On failure, the runner prints bounded app and emulator logs and stack
 events for provisioning failures. The app and extracted package live only
-in the runner container. The wrapper removes its staging directory and
+in the Java runner container. `smoke/run` removes its staging directory and
 Compose removes only the per-run containers and volumes.
 Formatting and unit tests do not need Docker or a `.deb`:
 
