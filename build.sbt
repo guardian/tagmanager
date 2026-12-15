@@ -17,7 +17,7 @@ scalacOptions ++= Seq(
   "-feature"
 )
 
-lazy val awsSdk2Version = "2.57.9"
+lazy val awsSdk2Version = "2.57.13"
 
 val pandaVersion = "22.2.0"
 lazy val dependencies = Seq(
