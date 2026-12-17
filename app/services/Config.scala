@@ -108,8 +108,6 @@ sealed trait Config {
 
   def appAuditTableName: String
 
-  def jobQueueName: String
-
   def logShippingStreamName: Option[String] = None
   def pandaDomain: String
   val pandaSystemIdentifier: String = "tagmanager"
@@ -160,8 +158,6 @@ class DevConfig extends Config {
   override def reindexProgressTableName: String = "tag-manager-reindex-progress-DEV"
 
   override def appAuditTableName: String = "tag-manager-app-audit-dev"
-
-  override def jobQueueName: String = "tag-manager-job-queue-dev"
 
   override def logShippingStreamName = Some("elk-CODE-KinesisStream-M03ERGK5PVD9")
   override def pandaDomain: String = "local.dev-gutools.co.uk"
@@ -216,8 +212,6 @@ class CodeConfig extends Config {
   override def reindexProgressTableName: String = "tag-manager-reindex-progress-CODE"
 
   override def appAuditTableName: String = "tag-manager-app-audit-CODE"
-
-  override def jobQueueName: String = "tag-manager-job-queue-CODE"
 
   override def logShippingStreamName = Some("elk-PROD-KinesisStream-1PYU4KS1UEQA")
   override def pandaDomain: String = "code.dev-gutools.co.uk"
@@ -282,8 +276,6 @@ class ProdConfig extends Config {
   override def reindexProgressTableName: String = "tag-manager-reindex-progress-PROD"
 
   override def appAuditTableName: String = "tag-manager-app-audit-PROD"
-
-  override def jobQueueName: String = "tag-manager-job-queue-PROD"
 
   override def logShippingStreamName = Some("elk-PROD-KinesisStream-1PYU4KS1UEQA")
   override def pandaDomain: String = "gutools.co.uk"

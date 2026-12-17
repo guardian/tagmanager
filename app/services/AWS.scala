@@ -16,7 +16,6 @@ import software.amazon.awssdk.services.kinesis.KinesisClient
 import software.amazon.awssdk.services.kinesis.KinesisAsyncClient
 import software.amazon.awssdk.services.kinesis.model.PutRecordRequest
 import software.amazon.awssdk.services.s3.S3Client
-import software.amazon.awssdk.services.sqs.SqsClient
 import software.amazon.awssdk.services.sts.StsClient
 import software.amazon.awssdk.services.sts.model.AssumeRoleRequest
 import software.amazon.awssdk.services.sts.auth.StsAssumeRoleCredentialsProvider
@@ -116,14 +115,6 @@ object Dynamo {
   lazy val reindexProgressTable = DynamoTable.create(client, Config().reindexProgressTableName)
   lazy val clusterStatusTable = DynamoTable.create(client, Config().clusterStatusTableName)
   lazy val referencesTypeTable = DynamoTable.create(client, Config().referencesTypeTableName)
-}
-
-object SQS {
-  lazy val SQSClient = SqsClient.builder()
-    .region(AWS.regionV2)
-    .build()
-
-  lazy val jobQueue = new SQSQueue(Config().jobQueueName)
 }
 
 class KinesisStreamProducer(streamName: String, requireCompressionByte: Boolean = false) extends Logging {
