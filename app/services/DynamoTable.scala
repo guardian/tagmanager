@@ -63,28 +63,8 @@ class DynamoTable(val tableName: String, client: DynamoDbClient) {
     client.deleteItem(request)
   }
 
-  def deleteItemByStringKey(keyName: String, keyValue: String): Unit = {
-    val request = DeleteItemRequest.builder()
-      .tableName(tableName)
-      .key(Map(keyName -> AttributeValue.builder().s(keyValue).build()).asJava)
-      .build()
-    client.deleteItem(request)
-  }
-
   def scan(): Iterator[EnhancedDocument] = {
-    new DynamoScanIterator(tableName, client, None, None)
-  }
-
-  def scanWithFilter(
-    filterExpression: String,
-    expressionAttributeNames: Map[String, String] = Map.empty,
-    expressionAttributeValues: Map[String, AttributeValue] = Map.empty
-  ): Iterator[EnhancedDocument] = {
-    new DynamoScanIterator(
-      tableName, client,
-      Some(filterExpression),
-      Some((expressionAttributeNames, expressionAttributeValues))
-    )
+    new DynamoScanIterator(tableName, client)
   }
 
   def updateItem(
@@ -113,9 +93,7 @@ class DynamoTable(val tableName: String, client: DynamoDbClient) {
 
 class DynamoScanIterator(
   tableName: String,
-  client: DynamoDbClient,
-  filterExpression: Option[String],
-  expressionAttributes: Option[(Map[String, String], Map[String, AttributeValue])]
+  client: DynamoDbClient
 ) extends Iterator[EnhancedDocument] {
 
   private var items: Iterator[EnhancedDocument] = Iterator.empty
@@ -126,12 +104,6 @@ class DynamoScanIterator(
   private def fetch(): Unit = {
     val builder = ScanRequest.builder().tableName(tableName)
     if (lastKey != null && !lastKey.isEmpty) builder.exclusiveStartKey(lastKey)
-
-    filterExpression.foreach(builder.filterExpression)
-    expressionAttributes.foreach { case (names, values) =>
-      if (names.nonEmpty) builder.expressionAttributeNames(names.asJava)
-      if (values.nonEmpty) builder.expressionAttributeValues(values.asJava)
-    }
 
     val response = client.scan(builder.build())
     items = response.items().asScala.map(item => EnhancedDocument.fromAttributeValueMap(item)).iterator

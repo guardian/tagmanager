@@ -2,15 +2,11 @@ package repositories
 
 import java.util.concurrent.atomic.AtomicReference
 
-import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument
 import model.Tag
 import org.apache.commons.lang3.StringUtils
 import play.api.Logging
 import play.api.libs.json.JsValue
 import services.Dynamo
-
-import scala.jdk.CollectionConverters._
-
 
 object TagRepository extends Logging {
   def getTag(id: Long) = {
@@ -30,15 +26,7 @@ object TagRepository extends Logging {
     Dynamo.tagTable.deleteItem("id", tagId)
   }
 
-  def scanSearch(criteria: TagSearchCriteria) = {
-    Dynamo.tagTable.scan().map { item =>
-      EnhancedDocument.fromAttributeValueMap(item.toMap).getString("internalName")
-    }
-  }
-
   def loadAllTags = Dynamo.tagTable.scan().map(Tag.fromItem)
-
-  def allTagIter = Dynamo.tagTable.scan()
 }
 
 case class TagSearchCriteria(
