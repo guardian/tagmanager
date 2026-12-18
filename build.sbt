@@ -23,7 +23,6 @@ val pandaVersion = "22.2.0"
 lazy val dependencies = Seq(
   "software.amazon.awssdk" % "ec2" % awsSdk2Version,
   "software.amazon.awssdk" % "s3" % awsSdk2Version,
-  "software.amazon.awssdk" % "sqs" % awsSdk2Version,
   "software.amazon.awssdk" % "sts" % awsSdk2Version,
   "software.amazon.awssdk" % "kinesis" % awsSdk2Version,
   "software.amazon.awssdk" % "cloudwatch" % awsSdk2Version,

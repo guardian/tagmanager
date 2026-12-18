@@ -50,9 +50,6 @@ case class RemoveEditionFromSectionPermissionsCheck()(implicit executionContext:
 case class DeleteTagPermissionsCheck()(implicit executionContext: ExecutionContext)
   extends BasePermissionCheck(Permissions.TagAdmin, "delete tag")
 
-case class DeleteJobPermissionsCheck()(implicit executionContext: ExecutionContext)
-  extends BasePermissionCheck(Permissions.TagAdmin, "delete job")
-
 case class MergeTagPermissionsCheck()(implicit executionContext: ExecutionContext)
   extends BasePermissionCheck(Permissions.TagAdmin, "merge tag")
 
