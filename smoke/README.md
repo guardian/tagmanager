@@ -1,9 +1,9 @@
 # Packaged Tag Manager read smoke
 
 Use Java 11, sbt, Bash, and Docker Compose v2 on Linux or macOS.
-On Linux, the runner uses `/var/run/docker.sock`. On macOS, start Docker
-Desktop and install GNU coreutils (`brew install coreutils`). The runner
-prefers `~/.docker/run/docker.sock` and falls back to `/var/run/docker.sock`.
+The runner uses `DOCKER_CONTEXT` if set, then `DOCKER_HOST`, then the active
+Docker context. The endpoint must be a local Unix socket. On macOS, start
+Docker Desktop and install GNU coreutils (`brew install coreutils`).
 Keep the checkout and package in directories shared with Docker Desktop.
 
 To test a local candidate, run from the repository root:
