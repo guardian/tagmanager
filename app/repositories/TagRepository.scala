@@ -33,7 +33,7 @@ object TagRepository extends Logging {
       Dynamo.tagTable.putItemIfMatches(tag.toItem, "type", tag.`type`)
       Some(tag)
     } catch {
-      case _: ConditionalCheckFailedException => throw CommandError("tag has changed, reload and try again", 409)
+      case _: ConditionalCheckFailedException => throw CommandError("This tag was changed or deleted while you were saving. Reload the page and try again.", 409)
     }
   }
 
