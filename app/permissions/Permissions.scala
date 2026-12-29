@@ -25,6 +25,9 @@ object Permissions {
     println("Permissions for: " + email)
     permissions.hasPermission(permission, email)
   }
+  def canManageSponsorships(username: Option[String]): Boolean =
+    username.exists(email => email == "hmac-authed-service" || testUser(CommercialTags)(email))
+
   def getPermissionsForUser(email: String): Map[String, Boolean] =
     permissionDefinitions.mapV(permission => permissions.hasPermission(permission, email))
 }

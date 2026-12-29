@@ -1,7 +1,7 @@
 package model.command
 
 import com.gu.tagmanagement.{EventType, SectionEvent, TagEvent}
-import model.command.logic.{SponsorshipStatusCalculator, TagPathCalculator}
+import model.command.logic.{SponsorshipStatusCalculator, TagPathCalculator, TagSponsorshipRules}
 import model._
 import org.apache.commons.lang3.StringUtils
 import ai.x.play.json.Jsonx
@@ -11,6 +11,7 @@ import helpers.JodaDateTimeFormat._
 import org.joda.time.{DateTime, DateTimeZone}
 import play.api.libs.functional.syntax._
 import play.api.libs.json.{Format, JsPath}
+import permissions.Permissions
 import repositories._
 import CommandError._
 import play.api.Logging
@@ -91,6 +92,8 @@ case class CreateTagCommand(
   type T = Tag
 
   def process()(implicit username: Option[String], ec: ExecutionContext): Future[Option[Tag]] = Future {
+
+    TagSponsorshipRules.checkCreate(sponsorship.isDefined, Permissions.canManageSponsorships(username))
 
     val tagId = Sequences.tagId.getNextId
 

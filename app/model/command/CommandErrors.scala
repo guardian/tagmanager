@@ -23,6 +23,7 @@ object CommandError extends Results {
 
   def commandErrorAsResult: PartialFunction[Throwable, Result] = {
     case CommandError(msg, 400) => BadRequest(msg)
+    case CommandError(_, 401) => Unauthorized
     case CommandError(msg, 404) => NotFound
   }
 }

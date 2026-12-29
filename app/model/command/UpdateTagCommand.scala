@@ -1,9 +1,11 @@
 package model.command
 
 import com.gu.tagmanagement._
+import model.command.logic.TagSponsorshipRules
 import model.{DenormalisedTag, SectionAudit, Tag, TagAudit}
 import helpers.JodaDateTimeFormat._
 import org.joda.time.{DateTime, DateTimeZone}
+import permissions.Permissions
 import play.api.Logging
 import repositories._
 import services.KinesisStreams
@@ -16,12 +18,19 @@ case class UpdateTagCommand(denormalisedTag: DenormalisedTag) extends Command wi
   type T = Tag
 
   override def process()(implicit username: Option[String], ec: ExecutionContext): Future[Option[Tag]] = Future{
-    val (tag, sponsorship) = denormalisedTag.normalise()
+    val (submittedTag, submittedSponsorship) = denormalisedTag.normalise()
+    val existingTag = TagRepository.getTag(submittedTag.id)
+
+    val (tag, sponsorship) = TagSponsorshipRules.checkUpdate(
+      submittedTag,
+      submittedSponsorship,
+      existingTag,
+      existingTag.flatMap(_.sponsorship).flatMap(SponsorshipRepository.getSponsorship),
+      Permissions.canManageSponsorships(username)
+    )
 
     logger.info(s"updating tag ${tag.id}")
     tag.updatedAt = new DateTime(DateTimeZone.UTC).getMillis
-
-    val existingTag = TagRepository.getTag(tag.id)
 
     val result = TagRepository.upsertTag(tag)
 
