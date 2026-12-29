@@ -3,6 +3,7 @@ import {allowedAuditReports} from '../constants/allowedAuditReports';
 import tagManagerApi from '../util/tagManagerApi';
 import moment from 'moment';
 import { Tooltip } from 'react-tooltip';
+import {formatAuditSummary} from '../util/formatAuditSummary';
 
 const reportSubjects = ['tag', 'section'];
 
@@ -36,7 +37,7 @@ export default class Audit extends React.Component {
 
     renderListItem(logItem) {
       const date = moment(logItem.date).format('HH:mm DD/MM/YY')
-      const summary = Object.keys(logItem.tagSummary).map(k => `${k}: ${logItem.tagSummary[k]}`).join('<br />')
+      const summary = formatAuditSummary(logItem);
 
       return (
         <tr key={logItem.operation + logItem.date} className="taglist__results-item">
@@ -44,7 +45,7 @@ export default class Audit extends React.Component {
           <td>{logItem.operation}</td>
           <td>{logItem.description}</td>
           <td>{logItem.user}</td>
-          <td className="taglist__results-info" data-tooltip-id="audit-tooltip" data-tooltip-html={summary}><i className="i-info-grey" /></td>
+          <td className="taglist__results-info" data-tooltip-id="audit-tooltip" data-tooltip-content={summary}><i className="i-info-grey" /></td>
         </tr>
       );
     }
@@ -120,7 +121,7 @@ export default class Audit extends React.Component {
             }, this)}
           </div>
           {this.renderTable()}
-          <Tooltip id="audit-tooltip" place="right" />
+          <Tooltip id="audit-tooltip" className="audit__tooltip" place="right" />
         </div>
 
       );
