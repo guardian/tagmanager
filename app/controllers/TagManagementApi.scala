@@ -43,10 +43,16 @@ class TagManagementApi(
     implicit val username = Option(req.user.email)
 
     req.body.asJson.map { json =>
-      UpdateTagCommand(json.as[DenormalisedTag]).process().map { result =>
-        result.map{t => Ok(Json.toJson(DenormalisedTag(t))) } getOrElse NotFound
-      } recover {
-        commandErrorAsResult
+      val tag = json.as[DenormalisedTag]
+
+      if (tag.id != id) {
+        Future.successful(BadRequest("tag id does not match the URL"))
+      } else {
+        UpdateTagCommand(tag).process().map { result =>
+          result.map{t => Ok(Json.toJson(DenormalisedTag(t))) } getOrElse NotFound
+        } recover {
+          commandErrorAsResult
+        }
       }
     }.getOrElse {
       Future.successful(BadRequest("Expecting Json data"))

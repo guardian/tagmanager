@@ -47,6 +47,17 @@ class DynamoTable(val tableName: String, client: DynamoDbClient) {
     } else None
   }
 
+  def putItemIfMatches(doc: EnhancedDocument, attribute: String, expected: String): Unit = {
+    val request = PutItemRequest.builder()
+      .tableName(tableName)
+      .item(doc.toMap)
+      .conditionExpression("#attribute = :expected")
+      .expressionAttributeNames(Map("#attribute" -> attribute).asJava)
+      .expressionAttributeValues(Map(":expected" -> AttributeValue.builder().s(expected).build()).asJava)
+      .build()
+    client.putItem(request)
+  }
+
   def putItem(doc: EnhancedDocument): Unit = {
     val request = PutItemRequest.builder()
       .tableName(tableName)

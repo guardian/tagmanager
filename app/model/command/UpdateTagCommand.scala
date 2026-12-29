@@ -1,7 +1,7 @@
 package model.command
 
 import com.gu.tagmanagement._
-import model.command.logic.TagSponsorshipRules
+import model.command.logic.{TagSponsorshipRules, TagUpdateRules}
 import model.{DenormalisedTag, SectionAudit, Tag, TagAudit}
 import helpers.JodaDateTimeFormat._
 import org.joda.time.{DateTime, DateTimeZone}
@@ -20,6 +20,7 @@ case class UpdateTagCommand(denormalisedTag: DenormalisedTag) extends Command wi
   override def process()(implicit username: Option[String], ec: ExecutionContext): Future[Option[Tag]] = Future{
     val (submittedTag, submittedSponsorship) = denormalisedTag.normalise()
     val existingTag = TagRepository.getTag(submittedTag.id)
+    TagUpdateRules.check(submittedTag, existingTag)
 
     val (tag, sponsorship) = TagSponsorshipRules.checkUpdate(
       submittedTag,
@@ -32,7 +33,7 @@ case class UpdateTagCommand(denormalisedTag: DenormalisedTag) extends Command wi
     logger.info(s"updating tag ${tag.id}")
     tag.updatedAt = new DateTime(DateTimeZone.UTC).getMillis
 
-    val result = TagRepository.upsertTag(tag)
+    val result = TagRepository.updateTag(tag)
 
     sponsorship.foreach { spons =>
       SponsorshipRepository.updateSponsorship(spons)

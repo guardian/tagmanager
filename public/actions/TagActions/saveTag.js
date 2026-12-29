@@ -22,7 +22,7 @@ function recieveTagSave(tag) {
 function errorTagSave(error) {
     return {
         type:       TAG_SAVE_ERROR,
-        message:    'Could not save tag',
+        message:    error.status === 409 ? error.responseText : 'Could not save tag',
         error:      error,
         receivedAt: Date.now()
     };
