@@ -3,6 +3,8 @@ package repositories
 import java.util.concurrent.atomic.AtomicReference
 
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException
+import model.command.CommandError
 import model.Tag
 import org.apache.commons.lang3.StringUtils
 import play.api.Logging
@@ -23,6 +25,15 @@ object TagRepository extends Logging {
       Some(tag)
     } catch {
       case e: Error => None
+    }
+  }
+
+  def updateTag(tag: Tag) = {
+    try {
+      Dynamo.tagTable.putItemIfMatches(tag.toItem, "type", tag.`type`)
+      Some(tag)
+    } catch {
+      case _: ConditionalCheckFailedException => throw CommandError("tag has changed, reload and try again", 409)
     }
   }
 
