@@ -31,6 +31,12 @@ npx playwright install chromium # first time only
 npm run test:browser
 ```
 
+Unit tests cover frontend logic that doesn't need a browser:
+
+```sh
+npm run test:unit
+```
+
 The Nginx setup uses the [dev-nginx](https://github.com/guardian/dev-nginx) tool. After running this the tag manager
 will be available on [https://tagmanager.local.dev-gutools.co.uk](https://tagmanager.local.dev-gutools.co.uk)
 

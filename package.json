@@ -7,7 +7,8 @@
     "build-dev": "webpack --output-path ./public/build/ --config ./public/build_config/webpack.dev.conf.js --watch",
     "build-icons": "svg-sprite -w 16 -h 16 -v true --view-bust false --view-prefix .i-%s --shape-id-separator '' --view-dest . --vs ./public/images/icons.svg --vscss true --view-render-scss-template ./public/images/icons/scssTemplate.scss --view-render-scss-dest ./public/style/_icons.scss  ./public/images/icons/*.svg",
     "client-dev": "node ./public/devserver.js",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:unit": "vitest run --dir unit-test"
   },
   "dependencies": {
     "@guardian/prosemirror-editor": "0.3.1",
@@ -56,6 +57,8 @@
     "style-loader": "^2.0.0",
     "svg-sprite": "^2.0.2",
     "typescript": "^6.0.2",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7",
     "webpack": "^5.84.0",
     "webpack-cli": "^7.3.1",
     "webpack-dev-server": "^6.1.0"
