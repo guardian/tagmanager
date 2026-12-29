@@ -6,7 +6,8 @@
     "build": "webpack --mode production --entry ./public/app.js --output-path ./public/build/ --config ./public/build_config/webpack.prod.conf.js",
     "build-dev": "webpack --output-path ./public/build/ --config ./public/build_config/webpack.dev.conf.js --watch",
     "build-icons": "svg-sprite -w 16 -h 16 -v true --view-bust false --view-prefix .i-%s --shape-id-separator '' --view-dest . --vs ./public/images/icons.svg --vscss true --view-render-scss-template ./public/images/icons/scssTemplate.scss --view-render-scss-dest ./public/style/_icons.scss  ./public/images/icons/*.svg",
-    "client-dev": "node ./public/devserver.js"
+    "client-dev": "node ./public/devserver.js",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@guardian/prosemirror-editor": "0.3.1",
@@ -36,6 +37,7 @@
     "@babel/preset-env": "^7.19.3",
     "@babel/preset-react": "^7.18.6",
     "@babel/preset-typescript": "^7.28.5",
+    "@playwright/test": "^1.66.1",
     "@types/lodash.debounce": "^4.0.9",
     "@types/lodash.startcase": "^4.4.9",
     "@types/prop-types": "^15.7.15",

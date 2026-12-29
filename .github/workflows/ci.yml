@@ -41,6 +41,11 @@ jobs:
       - name: Build icons
         run: npm run build-icons
 
+      - name: Browser tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
+
       - name: SBT
         run: sbt clean compile test Debian/packageBin
 
