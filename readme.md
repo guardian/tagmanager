@@ -44,6 +44,23 @@ The internal path manager DNS name can be found in EC2 load balancers in AWS.
 
 Run `./scripts/start.sh` to start the full app.
 
+Testing
+=======
+
+Browser tests cover only key frontend user journeys, so passing tests don't by themselves mean a change is safe. Add browser tests for new key journeys (happy path), or for frontend bugs and security risks that unit tests can't catch.
+
+```sh
+npm run build
+npx playwright install chromium # first time only
+npm run test:browser
+```
+
+Unit tests cover frontend logic that doesn't need a browser:
+
+```sh
+npm run test:unit
+```
+
 Client Side Development
 =======================
 
