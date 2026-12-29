@@ -23,20 +23,6 @@ dependencies are changed you should re run the setup script.
 
 **N.B.** If you encounter errors during setup when installing npm packages, use [nvm](https://github.com/creationix/nvm) or another node version manager to install and use the expected version of nodejs.
 
-Browser tests cover only key frontend user journeys, so passing tests don't by themselves mean a change is safe. Add browser tests for new key journeys (happy path), or for frontend bugs and security risks that unit tests can't catch.
-
-```sh
-npm run build
-npx playwright install chromium # first time only
-npm run test:browser
-```
-
-Unit tests cover frontend logic that doesn't need a browser:
-
-```sh
-npm run test:unit
-```
-
 The Nginx setup uses the [dev-nginx](https://github.com/guardian/dev-nginx) tool. After running this the tag manager
 will be available on [https://tagmanager.local.dev-gutools.co.uk](https://tagmanager.local.dev-gutools.co.uk)
 
@@ -57,6 +43,23 @@ ssm ssh -x -t tag-manager,CODE -p composer --tunnel 6000:<internal-path-manager-
 The internal path manager DNS name can be found in EC2 load balancers in AWS.
 
 Run `./scripts/start.sh` to start the full app.
+
+Testing
+=======
+
+Browser tests cover only key frontend user journeys, so passing tests don't by themselves mean a change is safe. Add browser tests for new key journeys (happy path), or for frontend bugs and security risks that unit tests can't catch.
+
+```sh
+npm run build
+npx playwright install chromium # first time only
+npm run test:browser
+```
+
+Unit tests cover frontend logic that doesn't need a browser:
+
+```sh
+npm run test:unit
+```
 
 Client Side Development
 =======================
